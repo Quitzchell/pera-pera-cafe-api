@@ -60,6 +60,7 @@ export function currentStreak(roundDays: Set<string>, today: string) {
       spent.push(day)
     } else {
       streak = 0
+      spent = []
     }
   }
   return {

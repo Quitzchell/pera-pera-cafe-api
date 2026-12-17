@@ -159,6 +159,42 @@ describe('Progress (e2e)', () => {
     expect(body.totals.dueToday).toBe(1)
   })
 
+  it('gives a new streak both skips back after the old one broke', async () => {
+    const day = 86_400_000
+    const { id: verbId } = await t.prisma.verb.findFirstOrThrow()
+    for (const daysAgo of [6, 5]) {
+      await t.prisma.drillRound.create({
+        data: {
+          userId: learnerId,
+          mode: 'STANDARD',
+          finishedAt: new Date(Date.now() - daysAgo * day),
+          items: {
+            create: {
+              verbId,
+              form: 'TE',
+              position: 0,
+              attempt: {
+                create: {
+                  userId: learnerId,
+                  verbId,
+                  form: 'TE',
+                  ruleGroup: 'GODAN_KU',
+                  answer: 'x',
+                  isCorrect: false,
+                },
+              },
+            },
+          },
+        },
+      })
+    }
+    await playRound(learner)
+
+    const { body } = await t.http().get('/api/progress').set(learner).expect(200)
+    expect(body.streak).toBe(1)
+    expect(body.streakSkipsLeft).toBe(2)
+  })
+
   it('exports one row per rule group as CSV', async () => {
     await playRound(learner)
 

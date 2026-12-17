@@ -76,6 +76,7 @@ describe('currentStreak', () => {
     ['two misses', october(1, 4), '2026-10-04', 0],
     ['six days after a miss', october(1, 3, 4, 5, 6, 7, 8), '2026-10-08', 1],
     ['seven days after a miss', october(1, 3, 4, 5, 6, 7, 8, 9), '2026-10-09', 2],
+    ['a new streak after a reset', october(1, 2, 6), '2026-10-06', 2],
   ])('reports the skips left with %s', (_, roundDays, today, skipsLeft) => {
     expect(currentStreak(roundDays, today).streakSkipsLeft).toBe(skipsLeft)
   })
