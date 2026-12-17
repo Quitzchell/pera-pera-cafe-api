@@ -50,6 +50,8 @@ describe('currentStreak', () => {
     // a third miss in a row resets, whatever came before
     [days('2026-10-22', '2026-10-23', '2026-10-27'), '2026-10-27', 1],
     [days('2026-10-22', '2026-10-23'), '2026-10-27', 0],
+    // a new streak after a reset has both skips again
+    [days('2026-10-01', '2026-10-02', '2026-10-06', '2026-10-08'), '2026-10-08', 2],
   ])('%o on %s → %i', (roundDays, today, streak) => {
     expect(currentStreak(roundDays, today).streak).toBe(streak)
   })
