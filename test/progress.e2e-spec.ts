@@ -37,6 +37,37 @@ describe('Progress (e2e)', () => {
     await t.http().post(`/api/drill/rounds/${round.id}/finish`).set(headers).expect(200)
   }
 
+  const day = 86_400_000
+
+  // A finished round with one wrong answer, seeded straight into the past.
+  async function seedFinishedRound(daysAgo: number) {
+    const { id: verbId } = await t.prisma.verb.findFirstOrThrow()
+    await t.prisma.drillRound.create({
+      data: {
+        userId: learnerId,
+        mode: 'STANDARD',
+        finishedAt: new Date(Date.now() - daysAgo * day),
+        items: {
+          create: {
+            verbId,
+            form: 'TE',
+            position: 0,
+            attempt: {
+              create: {
+                userId: learnerId,
+                verbId,
+                form: 'TE',
+                ruleGroup: 'GODAN_KU',
+                answer: 'x',
+                isCorrect: false,
+              },
+            },
+          },
+        },
+      },
+    })
+  }
+
   it('starts empty', async () => {
     const { body } = await t.http().get('/api/progress').set(learner).expect(200)
     expect(body).toEqual({
@@ -112,35 +143,9 @@ describe('Progress (e2e)', () => {
       .expect(200)
       .expect((res) => expect(res.body.timeZone).toBe('Asia/Tokyo'))
 
-    const day = 86_400_000
     const now = Date.now()
-    const { id: verbId } = await t.prisma.verb.findFirstOrThrow()
-    for (const daysAgo of [1, 2]) {
-      await t.prisma.drillRound.create({
-        data: {
-          userId: learnerId,
-          mode: 'STANDARD',
-          finishedAt: new Date(now - daysAgo * day),
-          items: {
-            create: {
-              verbId,
-              form: 'TE',
-              position: 0,
-              attempt: {
-                create: {
-                  userId: learnerId,
-                  verbId,
-                  form: 'TE',
-                  ruleGroup: 'GODAN_KU',
-                  answer: 'x',
-                  isCorrect: false,
-                },
-              },
-            },
-          },
-        },
-      })
-    }
+    await seedFinishedRound(1)
+    await seedFinishedRound(2)
     await t.prisma.ruleProgress.create({
       data: {
         userId: learnerId,
@@ -157,6 +162,16 @@ describe('Progress (e2e)', () => {
     const { body } = await t.http().get('/api/progress').set(learner).expect(200)
     expect(body.streak).toBe(2)
     expect(body.totals.dueToday).toBe(1)
+  })
+
+  it('gives a new streak both skips back after the old one broke', async () => {
+    await seedFinishedRound(6)
+    await seedFinishedRound(5)
+    await playRound(learner)
+
+    const { body } = await t.http().get('/api/progress').set(learner).expect(200)
+    expect(body.streak).toBe(1)
+    expect(body.streakSkipsLeft).toBe(2)
   })
 
   it('exports one row per rule group as CSV', async () => {

@@ -40,7 +40,7 @@ const SKIP_RETURN_DAYS = 7
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000
 
 // Days with a finished round. A missed day spends a skip, which returns seven days later; a
-// miss with none left resets the streak. Today without a round yet spends nothing.
+// miss with none left resets the streak and returns both. Today without a round yet spends nothing.
 export function currentStreak(roundDays: Set<string>, today: string) {
   const studied = new Set([...roundDays].map(dayNumber))
   const end = dayNumber(today)
@@ -60,6 +60,7 @@ export function currentStreak(roundDays: Set<string>, today: string) {
       spent.push(day)
     } else {
       streak = 0
+      spent = []
     }
   }
   return {
