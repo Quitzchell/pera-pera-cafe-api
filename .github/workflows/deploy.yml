@@ -10,7 +10,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    # A manual run from another branch would test that branch, then ship master.
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via SSH
@@ -25,7 +31,8 @@ jobs:
             # reset instead of pull: also works after a force-push to master.
             git fetch origin master
             git checkout master
-            git reset --hard origin/master
+            # The tested commit, not master's tip: a later push may not have passed yet.
+            git reset --hard ${{ github.sha }}
             # --pull: without it Docker reuses the cached base image.
             docker compose -f docker-compose.prod.yml build --pull
             docker compose -f docker-compose.prod.yml run --rm app npx --no-install prisma migrate deploy
