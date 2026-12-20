@@ -175,7 +175,7 @@ interface Progress {
     dueToday: number      // rule groups due by the end of today (learner's time zone)
   }
   streak: number          // days with a finished round that has at least one answer; up to two missed days in any seven are forgiven and not counted; today without one yet does not break it
-  streakSkipsLeft: number // 0 to 2 forgiven misses available today; a used one returns seven days later
+  streakSkipsLeft: number // 0 to 2 forgiven misses available today; a used one returns seven days later; both return when the streak resets
   ruleGroups: RuleGroupProgress[] // weakest first
 }
 
