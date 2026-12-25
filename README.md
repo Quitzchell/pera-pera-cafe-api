@@ -39,3 +39,9 @@ npm test         # unit tests
 make test-e2e    # e2e tests against a throwaway Postgres in Docker
 npm run lint
 ```
+
+## Dependency overrides
+
+`package.json` overrides `effect` and `mysql2` because Prisma 7 pins versions with known vulnerabilities. Only the Prisma CLI uses them, not the API itself, but the deploy runs that CLI to migrate the database.
+
+Remove both overrides once Prisma 7 ships fixed versions itself: delete them, run `npm install`, and check that `npm audit --omit=dev` still reports 0 vulnerabilities.
